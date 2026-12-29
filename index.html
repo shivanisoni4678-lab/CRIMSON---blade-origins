@@ -1,0 +1,335 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Crimson Blade: Origins</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #07030a;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            touch-action: none;
+        }
+        .font-cinzel { font-family: 'Cinzel', serif; }
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #07030a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            z-index: 1;
+        }
+        .weapon-scroll {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y !important;
+            overscroll-behavior: contain;
+        }
+        .weapon-scroll * { touch-action: pan-y; }
+        .weapon-scroll::-webkit-scrollbar { width: 6px; }
+        .weapon-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 999px;
+        }
+        .weapon-scroll::-webkit-scrollbar-thumb {
+            background: rgba(244, 63, 94, 0.75);
+            border-radius: 999px;
+        }
+        .touch-btn {
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid rgba(255, 255, 255, 0.34);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            touch-action: none;
+            transition: transform 0.05s ease, background 0.05s ease;
+        }
+        .touch-btn:active, .touch-btn.pressed {
+            transform: scale(0.9);
+            background: rgba(255, 255, 255, 0.28);
+        }
+        .special-ready {
+            border-color: #fbbf24 !important;
+            box-shadow: 0 0 24px rgba(244, 63, 94, 1), inset 0 0 10px rgba(251, 191, 36, 0.8);
+            animation: pulseGlow 0.9s ease-in-out infinite;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.09); }
+        }
+        @keyframes titlePulse {
+            0%, 100% { text-shadow: 0 0 18px rgba(244, 63, 94, 0.9), 0 0 36px rgba(251, 146, 60, 0.5); }
+            50% { text-shadow: 0 0 28px rgba(244, 63, 94, 1), 0 0 54px rgba(251, 191, 36, 0.85); }
+        }
+        .title-glow { animation: titlePulse 2.6s ease-in-out infinite; }
+    </style>
+</head>
+<body>
+
+<div id="gameContainer">
+    <!-- Explicit 1280x720 Canvas -->
+    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+    <!-- Compact Top Bar -->
+    <div class="fixed top-2.5 left-3 right-3 z-50 flex items-center justify-between gap-2 pointer-events-none">
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <button id="levelsTopBtn" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-900/85 border border-amber-400/60 text-[11px] sm:text-xs font-cinzel font-bold text-amber-300 hover:bg-slate-800 transition tracking-wider shadow-lg">
+                LEVELS
+            </button>
+            <button id="missionsTopBtn" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-900/85 border border-emerald-400/60 text-[11px] sm:text-xs font-cinzel font-bold text-emerald-300 hover:bg-slate-800 transition tracking-wider shadow-lg flex items-center gap-1">
+                <span>🎯</span>
+                <span class="hidden sm:inline">MISSIONS</span>
+                <span id="missionDot" class="hidden w-2 h-2 rounded-full bg-amber-400"></span>
+            </button>
+            <button id="dojoTopBtn" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-900/85 border border-cyan-400/60 text-[11px] sm:text-xs font-cinzel font-bold text-cyan-200 hover:bg-slate-800 transition tracking-wider shadow-lg">
+                DOJO
+            </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <div class="px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-950/90 border border-amber-400/60 text-[11px] sm:text-xs font-black text-amber-300 flex items-center gap-1 shadow-lg">
+                <span>🪙</span>
+                <span id="coinCountText">0</span>
+            </div>
+            <button id="settingsTopBtn" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-900/85 border border-rose-400/60 text-[11px] sm:text-xs font-cinzel font-bold text-rose-200 hover:bg-slate-800 transition tracking-wider shadow-lg">
+                ⚙ <span class="hidden sm:inline">SETTINGS</span>
+            </button>
+            <button id="muteBtn" class="px-2.5 py-1.5 rounded-full bg-slate-900/85 border border-white/25 text-xs font-bold text-slate-100 hover:bg-slate-800 transition flex items-center gap-1 shadow-lg">
+                <span id="muteIcon">🔊</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Compact Top Title Banner (Leaves BOTH fighters visible below) -->
+    <div id="titleBanner" class="fixed inset-x-0 top-12 sm:top-10 z-20 flex flex-col items-center text-center px-4 pointer-events-none">
+        <div class="text-[10px] sm:text-xs tracking-[0.4em] uppercase text-amber-300 font-bold mb-0.5 drop-shadow">
+            Shadow Chronicles
+        </div>
+        <h1 class="font-cinzel text-3xl sm:text-5xl font-black tracking-wider text-white title-glow">
+            CRIMSON BLADE
+        </h1>
+        <div class="font-cinzel text-xs sm:text-base tracking-[0.45em] text-rose-400 font-bold drop-shadow">
+            ORIGINS
+        </div>
+    </div>
+
+    <!-- Story Cutscene Overlay -->
+    <div id="storyOverlay" class="fixed inset-x-0 bottom-3 sm:bottom-5 z-40 px-3 sm:px-6 pointer-events-auto">
+        <div class="max-w-4xl mx-auto bg-slate-950/90 border-2 border-amber-500/55 rounded-2xl p-3.5 sm:p-5 shadow-2xl backdrop-blur-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="storyChapterBadge" class="px-2.5 py-0.5 rounded-md bg-rose-900/90 border border-rose-400/50 text-rose-200 text-[10px] sm:text-xs font-cinzel tracking-widest uppercase">
+                        Chapter 1
+                    </span>
+                    <span id="storySpeaker" class="font-cinzel text-xs sm:text-base font-black text-amber-300 tracking-wider uppercase">
+                        NARRATOR
+                    </span>
+                </div>
+                <button id="btnStorySkip" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-400/50 text-cyan-200 font-bold text-xs tracking-wider uppercase transition active:scale-95">
+                    SKIP TO FIGHT ⚔
+                </button>
+            </div>
+            <p id="storyText" class="text-slate-100 text-sm sm:text-base leading-relaxed min-h-[3rem] font-medium"></p>
+            <div class="flex items-center justify-between mt-2.5 gap-2">
+                <button id="btnStoryLevels" class="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-amber-400/40 text-amber-200 font-bold text-xs tracking-wider uppercase transition active:scale-95">
+                    CHOOSE LEVEL
+                </button>
+                <span class="text-[11px] text-slate-400 hidden sm:inline">Press <kbd class="px-1.5 py-0.5 bg-white/10 rounded text-slate-200">Enter</kbd> or <kbd class="px-1.5 py-0.5 bg-white/10 rounded text-slate-200">Space</kbd> to advance</span>
+                <button id="btnStoryNext" class="ml-auto px-6 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-white font-cinzel font-black text-xs sm:text-sm tracking-widest shadow-lg shadow-rose-900/60 border border-amber-200/50 transition active:scale-95">
+                    NEXT ▶
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Select Modal -->
+    <div id="levelSelectModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 pointer-events-auto">
+        <div class="bg-slate-950/95 border-2 border-amber-500/60 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <div class="text-[10px] tracking-[0.28em] text-amber-400 font-bold uppercase">Select Opponent</div>
+                    <h2 class="font-cinzel text-2xl sm:text-3xl font-black text-white tracking-wider">CHOOSE LEVEL</h2>
+                </div>
+                <button id="btnCloseLevels" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold border border-white/20 transition">
+                    ✕ CLOSE
+                </button>
+            </div>
+            <div id="levelGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3"></div>
+            <button id="btnStartDojoFromLevels" class="w-full py-2.5 rounded-xl bg-cyan-950/80 hover:bg-cyan-900/80 border border-cyan-400/50 text-cyan-200 font-cinzel font-bold text-xs tracking-widest transition">
+                ⚔ ENTER DOJO / PRACTICE MODE (NO HP LOSS)
+            </button>
+        </div>
+    </div>
+
+    <!-- Missions Modal -->
+    <div id="missionsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 pointer-events-auto">
+        <div class="bg-slate-950/95 border-2 border-emerald-500/60 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <div class="text-[10px] tracking-[0.28em] text-emerald-400 font-bold uppercase">Daily Challenges</div>
+                    <h2 class="font-cinzel text-2xl font-black text-white tracking-wider">MISSIONS</h2>
+                </div>
+                <button id="btnCloseMissions" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold border border-white/20 transition">
+                    ✕ CLOSE
+                </button>
+            </div>
+            <div id="missionsList" class="flex flex-col gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- Settings & 20-Weapon Armory Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 pointer-events-auto">
+        <div class="bg-slate-950/95 border-2 border-amber-500/60 rounded-2xl max-w-3xl w-full flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden" style="max-height: 85vh;">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/10 shrink-0">
+                <div>
+                    <div id="settingsSubHeader" class="text-[10px] tracking-[0.28em] text-amber-400 font-bold uppercase">Game Options</div>
+                    <h2 id="settingsHeader" class="font-cinzel text-xl sm:text-3xl font-black text-white tracking-wider">SETTINGS</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="px-3 py-1 rounded-full bg-amber-950/90 border border-amber-400/50 text-xs font-black text-amber-300 flex items-center gap-1">
+                        <span>🪙</span>
+                        <span id="modalCoinText">0</span>
+                    </div>
+                    <button id="btnCloseSettings" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold border border-white/20 transition">
+                        ✕ CLOSE
+                    </button>
+                </div>
+            </div>
+
+            <!-- Settings Main View -->
+            <div id="settingsMainView" class="mt-4 flex flex-col gap-3 overflow-y-auto">
+                <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/85 border border-white/10">
+                    <div>
+                        <div class="font-cinzel text-sm font-black text-white">BACKGROUND MUSIC</div>
+                        <div class="text-xs text-slate-400">Driving warrior taiko drums, war drone &amp; shamisen loop</div>
+                    </div>
+                    <button id="btnSettingsMusic" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black tracking-wider transition min-w-[104px]">
+                        MUSIC: ON
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/85 border border-white/10">
+                    <div>
+                        <div class="font-cinzel text-sm font-black text-white">SOUND FX</div>
+                        <div class="text-xs text-slate-400">Blade whoosh, parry clang, hit crunch &amp; finisher gong</div>
+                    </div>
+                    <button id="btnSettingsSfx" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-black tracking-wider transition min-w-[104px]">
+                        SFX: ON
+                    </button>
+                </div>
+
+                <button id="btnOpenWeapons" class="w-full p-4 rounded-xl bg-gradient-to-r from-rose-950/90 via-slate-900 to-amber-950/80 border-2 border-amber-400/70 hover:border-amber-300 flex items-center justify-between transition active:scale-[0.99] shadow-lg shadow-rose-950/50">
+                    <div class="text-left">
+                        <div class="text-[10px] tracking-[0.25em] text-amber-300 font-bold uppercase">Armory &amp; Shop</div>
+                        <div class="font-cinzel text-lg sm:text-xl font-black text-white">WEAPONS (20)</div>
+                        <div id="equippedWeaponSummary" class="text-xs text-rose-300 font-semibold mt-0.5">Equipped: Iron Bamboo Blade</div>
+                    </div>
+                    <span class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-cinzel font-black text-xs tracking-wider">OPEN ▶</span>
+                </button>
+
+                <!-- Two-step Reset Save Confirmation -->
+                <div class="p-3.5 rounded-xl bg-slate-900/75 border border-red-500/30 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div class="font-cinzel text-xs font-black text-red-400">RESET SAVE DATA</div>
+                        <div class="text-[11px] text-slate-400">Clears coins, unlocked weapons &amp; mission progress</div>
+                    </div>
+                    <div id="resetSaveStep1">
+                        <button id="btnResetSaveAsk" class="px-3.5 py-1.5 rounded-lg bg-red-950 hover:bg-red-900 border border-red-500/60 text-red-200 text-xs font-bold tracking-wider transition">
+                            Reset Save?
+                        </button>
+                    </div>
+                    <div id="resetSaveStep2" class="hidden flex items-center gap-2">
+                        <button id="btnResetSaveConfirm" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-black tracking-wider transition">
+                            Confirm Reset
+                        </button>
+                        <button id="btnResetSaveCancel" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold tracking-wider transition">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 20-Weapon Armory View -->
+            <div id="weaponsArmoryView" class="hidden mt-3 flex flex-col flex-1 min-h-0 overflow-hidden">
+                <div class="flex items-center justify-between gap-2 mb-3 shrink-0">
+                    <button id="btnBackToSettings" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold border border-white/15 transition">
+                        ← BACK
+                    </button>
+                    <span class="text-[10px] sm:text-xs text-amber-300 font-semibold text-right">Rewards: L1 +50 • L2 +150 • L3 +400 • L4 +1000 🪙</span>
+                </div>
+                <div id="weaponGrid" class="weapon-scroll grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-1 pb-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fight HUD -->
+    <div id="fightHUD" class="hidden fixed top-12 left-0 right-0 z-30 px-3 sm:px-6 pointer-events-none">
+        <div class="max-w-5xl mx-auto flex items-start justify-between gap-2 sm:gap-6">
+            <!-- Player HUD -->
+            <div class="w-[41%]">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="font-cinzel text-xs sm:text-sm font-black text-rose-400 tracking-wider">KAEL</span>
+                    <div id="pRoundDots" class="flex gap-1.5">
+                        <span class="w-3 h-3 rounded-full border-2 border-rose-400 bg-transparent"></span>
+                        <span class="w-3 h-3 rounded-full border-2 border-rose-400 bg-transparent"></span>
+                    </div>
+                </div>
+                <div class="h-4 sm:h-5 w-full bg-slate-950/90 rounded-full border-2 border-white/25 overflow-hidden shadow-lg">
+                    <div id="pHpBar" class="h-full bg-gradient-to-r from-rose-600 via-rose-500 to-amber-400" style="width: 100%; transition: width 0.08s linear;"></div>
+                </div>
+                <div class="h-2 w-4/5 bg-slate-950/85 rounded-full border border-white/20 overflow-hidden mt-1">
+                    <div id="pEnergyBar" class="h-full bg-gradient-to-r from-amber-400 to-rose-400" style="width: 35%; transition: width 0.08s linear;"></div>
+                </div>
+                <div class="flex items-center gap-2 mt-1.5">
+                    <div id="pCombo" class="font-cinzel text-amber-300 text-xs sm:text-base font-black opacity-0 transition-opacity duration-150 drop-shadow">
+                        2 HITS!
+                    </div>
+                    <div id="pCounterBadge" class="hidden px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black tracking-wider animate-pulse">
+                        COUNTER READY 1.8x
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timer & Round -->
+            <div class="flex flex-col items-center justify-center min-w-[82px]">
+                <div id="hudTimer" class="font-cinzel text-2xl sm:text-4xl font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] leading-none">
+                    99
+                </div>
+                <div id="hudRoundText" class="text-[10px] sm:text-xs font-extrabold tracking-[0.2em] text-amber-300 uppercase mt-0.5">
+                    RD 1
+                </div>
+                <div id="hudLevelText" class="text-[9px] sm:text-[10px] font-bold tracking-wider text-rose-300 uppercase whitespace-nowrap">
+                    LVL 1: NOVICE SHADOW
+                </div>
+            </div>
+
+            <!-- Enemy HUD -->
+            <div class="w-[41%]">
+                <div class="flex items-center justify-between mb-1">
+                    <div id="eRoundDots" class="flex gap-1.5">
+                        <span class="w-3 h-3 rounded-full border-2 border-cyan-400 bg-transparent"></span>
+                        <span class="w-3 h-3
